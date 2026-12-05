@@ -21,6 +21,7 @@ from admin_side.coupon_management.models import Coupon, CouponUsage
 import razorpay
 from user_side.payment.models import Payment
 from user_side.wallet.models import Wallet
+from admin_side.variants_management.models import Variant
 from user_side.wallet.refund_utils import (
     process_wallet_refund,
     process_shipping_refund,
@@ -620,6 +621,22 @@ def place_order(request):
 
     if payment_method == "cod":
         with transaction.atomic():
+            variant_ids = sorted({item.variant_id for item in items})
+            locked_variants = {
+                v.id: v for v in Variant.objects.select_for_update().filter(id__in=variant_ids).order_by('id')
+            }
+            for item in items:
+                variant = locked_variants.get(item.variant_id)
+                if variant is None or variant.stock < item.quantity:
+                    messages.error(request, f"Stock issue for {item.variant}")
+                    return redirect('cart_view')
+
+            for item in items:
+                variant = locked_variants[item.variant_id]
+                if variant.price != item.variant.price:
+                    messages.error(request, "Product prices have changed. Please review your checkout before placing the order.")
+                    return redirect('checkout')
+
             order = Order.objects.create(
                 user = request.user,
                 shipping_address = address,
@@ -633,14 +650,15 @@ def place_order(request):
                 payment_status = 'pending',  
             )
             for item in items:
+                variant = locked_variants[item.variant_id]
                 OrderItem.objects.create(
                     order    = order,
-                    variant  = item.variant,
-                    price    = item.variant.price,
+                    variant  = variant,
+                    price    = variant.price,
                     quantity = item.quantity,
                 )
-                item.variant.stock -= item.quantity
-                item.variant.save()
+                variant.stock -= item.quantity
+                variant.save(update_fields=['stock'])
 
             Payment.objects.create(
                 order = order,
@@ -662,12 +680,28 @@ def place_order(request):
         return redirect('order_success', order_id=order.id)
 
     if payment_method == "wallet":
-        wallet = request.user.wallet
-        if wallet.balance < total:
-            messages.error(request, "Insufficient wallet balance")
-            return redirect('checkout')
-
         with transaction.atomic():
+            variant_ids = sorted({item.variant_id for item in items})
+            locked_variants = {
+                v.id: v for v in Variant.objects.select_for_update().filter(id__in=variant_ids).order_by('id')
+            }
+            for item in items:
+                variant = locked_variants.get(item.variant_id)
+                if variant is None or variant.stock < item.quantity:
+                    messages.error(request, f"Stock issue for {item.variant}")
+                    return redirect('cart_view')
+
+            for item in items:
+                variant = locked_variants[item.variant_id]
+                if variant.price != item.variant.price:
+                    messages.error(request, "Product prices have changed. Please review your checkout before placing the order.")
+                    return redirect('checkout')
+
+            wallet = Wallet.objects.select_for_update().get(user=request.user)
+            if wallet.balance < total:
+                messages.error(request, "Insufficient wallet balance")
+                return redirect('checkout')
+
             order = Order.objects.create(
                 user= request.user,
                 shipping_address = address,
@@ -681,17 +715,18 @@ def place_order(request):
                 payment_status = 'paid',
             )
             for item in items:
+                variant = locked_variants[item.variant_id]
                 OrderItem.objects.create(
                     order= order,
-                    variant= item.variant,
-                    price = item.variant.price,
+                    variant= variant,
+                    price = variant.price,
                     quantity = item.quantity,
                 )
-                item.variant.stock -= item.quantity
-                item.variant.save()
+                variant.stock -= item.quantity
+                variant.save(update_fields=['stock'])
 
             wallet.balance -= total
-            wallet.save()
+            wallet.save(update_fields=['balance', 'updated_at'])
 
             from user_side.wallet.models import WalletTransaction
             WalletTransaction.objects.create(
@@ -729,9 +764,10 @@ def place_order(request):
         key_secret = settings.RAZORPAY_KEY_SECRET.strip(' "\'')
         client     = razorpay.Client(auth=(key_id, key_secret))
 
+        amount_paise = int(total * 100)
         try:
             rp_order = client.order.create({
-                "amount":int(total * 100),
+                "amount": amount_paise,
                 "currency": "INR",
                 "receipt": str(uuid.uuid4())[:20],
                 "payment_capture": 1,
@@ -743,13 +779,23 @@ def place_order(request):
 
         request.session['pending_razorpay'] = {
             'razorpay_order_id': rp_order['id'],
-            'address_id':int(address_id),
-            'coupon_id':coupon.id if coupon else None,
-            'subtotal':float(subtotal),
+            'address_id': int(address_id),
+            'coupon_id': coupon.id if coupon else None,
+            'subtotal': float(subtotal),
             'discount': float(total_discount),
             'delivery': float(delivery),
-            'tax':float(tax),
-            'total':float(total),
+            'tax': float(tax),
+            'total': float(total),
+            'amount_paise': amount_paise,
+            'items': [
+                {
+                    'cart_item_id': item.id,
+                    'variant_id': item.variant_id,
+                    'quantity': item.quantity,
+                    'unit_price': str(item.variant.price),
+                }
+                for item in items
+            ],
         }
 
         return redirect('initiate_payment')

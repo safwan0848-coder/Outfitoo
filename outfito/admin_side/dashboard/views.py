@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import HttpResponse
 from datetime import datetime, timedelta
 from django.utils import timezone
@@ -26,7 +26,12 @@ def parse_date(date_str):
     except ValueError:
         return None
 
-@login_required(login_url='admin_login')
+
+def is_admin(user):
+    return user.is_authenticated and user.is_staff
+
+@login_required(login_url='admin-login')
+@user_passes_test(is_admin, login_url='admin-login')
 def admin_dashboard(request):
     chart_period = request.GET.get('period', 'yearly')
     year_str = request.GET.get('year')
@@ -59,7 +64,8 @@ def admin_dashboard(request):
     return render(request, 'admin/dashboard.html', context)
 
 
-@login_required(login_url='admin_login')
+@login_required(login_url='admin-login')
+@user_passes_test(is_admin, login_url='admin-login')
 def sales_report(request):
     filter_type = request.GET.get('filter', '')
     start_date_str = request.GET.get('start_date', '')
@@ -141,7 +147,8 @@ def sales_report(request):
     }
     return render(request, 'admin/sales_report.html', context)
 
-@login_required(login_url='admin_login')
+@login_required(login_url='admin-login')
+@user_passes_test(is_admin, login_url='admin-login')
 def download_sales_report_excel(request):
     start_date_str = request.GET.get('start_date', '')
     end_date_str = request.GET.get('end_date', '')
@@ -241,7 +248,8 @@ def download_sales_report_excel(request):
     workbook.save(response)
     return response
 
-@login_required(login_url='admin_login')
+@login_required(login_url='admin-login')
+@user_passes_test(is_admin, login_url='admin-login')
 def download_sales_report_pdf(request):
     start_date_str = request.GET.get('start_date', '')
     end_date_str = request.GET.get('end_date', '')
