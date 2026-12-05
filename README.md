@@ -75,12 +75,13 @@ Follow these steps to set up the project locally:
 
 ## 🔐 Environment Variables
 
-The project uses `python-dotenv` to manage sensitive configurations. Create a `.env` file in the root directory and include the following:
+The project uses `python-dotenv` to manage sensitive configurations. Create a `.env` file in the `outfito/` directory (where `manage.py` is located) and configure your variables. You can start from `outfito/.env.example`.
 
 ```env
 # Django Settings
 SECRET_KEY=your-django-secret-key
 DEBUG=True
+ALLOWED_HOSTS=127.0.0.1,localhost
 
 # Database Configuration (PostgreSQL example)
 DB_NAME=outfito_db
@@ -97,6 +98,13 @@ RAZORPAY_KEY_SECRET=your-razorpay-key-secret
 EMAIL_HOST_USER=your-email@gmail.com
 EMAIL_HOST_PASSWORD=your-app-password
 ```
+
+Notes:
+- `SECRET_KEY` is required (the app raises a clear configuration error if it is missing).
+- `DEBUG` accepts `True`/`False` (or `1`/`0`, `yes`/`no`) and defaults to `False`.
+- `ALLOWED_HOSTS` is a comma-separated list. For production, set it to your real domain(s), for example: `ALLOWED_HOSTS=example.com,www.example.com`.
+- When `DEBUG=False` (production), `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_HOST` must be set (the app raises a clear configuration error naming missing variables). `DB_PORT` defaults to `5432` if unset. When `DEBUG=True`, local development defaults are used for unset DB values.
+- Do not commit real `.env` values to git.
 
 ---
 

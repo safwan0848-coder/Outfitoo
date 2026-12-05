@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from pathlib import Path
 
 import os
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
@@ -27,8 +28,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv("SECRET_KEY")
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv("DEBUG")
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "").split(",")
+DEBUG = os.getenv("DEBUG", "False").strip().lower() in ("true", "1", "yes")
+
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        "SECRET_KEY is not set. Define SECRET_KEY in the environment/.env "
+        "(required in production; also required for local development)."
+    )
+
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+    if host.strip()
+]
 
 
 # Application definition
@@ -112,14 +124,39 @@ WSGI_APPLICATION = 'outfito.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
+DB_PORT = os.getenv("DB_PORT", "5432")
+
+if DEBUG:
+    DB_NAME = os.getenv("DB_NAME", "outfito_db")
+    DB_USER = os.getenv("DB_USER", "postgres")
+    DB_PASSWORD = os.getenv("DB_PASSWORD", "")
+    DB_HOST = os.getenv("DB_HOST", "localhost")
+else:
+    required_db_settings = {
+        "DB_NAME": os.getenv("DB_NAME"),
+        "DB_USER": os.getenv("DB_USER"),
+        "DB_PASSWORD": os.getenv("DB_PASSWORD"),
+        "DB_HOST": os.getenv("DB_HOST"),
+    }
+    missing_db_settings = [name for name, value in required_db_settings.items() if not value]
+    if missing_db_settings:
+        raise ImproperlyConfigured(
+            "Missing required database environment variables when DEBUG is False: "
+            + ", ".join(missing_db_settings)
+        )
+    DB_NAME = required_db_settings["DB_NAME"]
+    DB_USER = required_db_settings["DB_USER"]
+    DB_PASSWORD = required_db_settings["DB_PASSWORD"]
+    DB_HOST = required_db_settings["DB_HOST"]
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'outfito_db',
-        'USER': 'postgres',
-        'PASSWORD': '24sa67fwan',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'NAME': DB_NAME,
+        'USER': DB_USER,
+        'PASSWORD': DB_PASSWORD,
+        'HOST': DB_HOST,
+        'PORT': DB_PORT,
     }
 }
 

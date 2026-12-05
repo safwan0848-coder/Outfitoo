@@ -6,6 +6,7 @@ from .models import Category
 from admin_side.products_management.models import Product
 from django.db.models import Count,Q
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required, user_passes_test
 
 def is_admin(user):
@@ -72,6 +73,9 @@ def category_list(request):
     return render(request,"admin/category_list.html", context)
 
 
+@require_POST
+@login_required(login_url='admin-login')
+@user_passes_test(is_admin, login_url='admin-login')
 def toggle_category_status(request, id):
 
     category=get_object_or_404(Category, id=id, is_deleted=False)
@@ -121,20 +125,22 @@ def edit_category(request, id):
 
 from django.db import transaction
 
+@require_POST
+@login_required(login_url='admin-login')
+@user_passes_test(is_admin, login_url='admin-login')
 def delete_category(request, category_id):
-    if request.method=='POST':
-        category=get_object_or_404(Category, id=category_id, is_deleted=False)
-        name=category.category_name
+    category=get_object_or_404(Category, id=category_id, is_deleted=False)
+    name=category.category_name
 
-        try:
-            with transaction.atomic():
-                if category.products.filter(is_deleted=False).exists():
-                    messages.error(request, "Cannot delete category because it contains active products")
-                else:
-                    category.is_deleted=True
-                    category.save(update_fields=['is_deleted'])
-                    messages.success(request, f'Category "{name}" deleted successfully')
-        except Exception as e:
-            messages.error(request, "An error occurred during deletion.")
-            
+    try:
+        with transaction.atomic():
+            if category.products.filter(is_deleted=False).exists():
+                messages.error(request, "Cannot delete category because it contains active products")
+            else:
+                category.is_deleted=True
+                category.save(update_fields=['is_deleted'])
+                messages.success(request, f'Category "{name}" deleted successfully')
+    except Exception as e:
+        messages.error(request, "An error occurred during deletion.")
+
     return redirect('category_list')
