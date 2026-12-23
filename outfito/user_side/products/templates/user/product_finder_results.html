@@ -4,316 +4,507 @@
 {% block title %}AI Product Finder | OUTFITO{% endblock %}
 
 {% block content %}
-<style>
-  .finder-page {
-    --finder-bg: #0a0e1a;
-    --finder-card: #0f1422;
-    --finder-border: #1f2937;
-    --finder-muted: #9ca3af;
-    --finder-text: #e5e7eb;
-    --finder-accent: #10b981;
-    --finder-accent-dark: #00845a;
-  }
-  .finder-page .finder-shell {
-    max-width: 1320px;
-    margin: 0 auto;
-    padding: 28px 20px 56px;
-  }
-  .finder-page .finder-top {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    margin-bottom: 28px;
-  }
-  .finder-page .finder-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: #9ca3af;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    width: fit-content;
-    transition: color .2s ease;
-  }
-  .finder-page .finder-back:hover { color: #10b981; }
-  .finder-page .finder-back:focus-visible,
-  .finder-page .finder-input:focus-visible,
-  .finder-page .finder-btn:focus-visible,
-  .finder-page .finder-card:focus-visible,
-  .finder-page .finder-empty-link:focus-visible {
-    outline: 2px solid #10b981;
-    outline-offset: 3px;
-  }
-  .finder-page .finder-heading {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: clamp(2rem, 5vw, 3.4rem);
-    font-weight: 400;
-    line-height: 1.05;
-    color: #fffff0;
-    margin: 0;
-  }
-  .finder-page .finder-sub {
-    color: #9ca3af;
-    font-size: 14px;
-    line-height: 1.7;
-    margin-top: 10px;
-    max-width: 720px;
-  }
-  .finder-page .finder-sub strong { color: #e5e7eb; font-weight: 600; }
-  .finder-page .finder-form {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background: #0f1422;
-    border: 1px solid #1f2937;
-    border-radius: 16px;
-    padding: 18px;
-  }
-  .finder-page .finder-label {
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    color: #d1d5db;
-  }
-  .finder-page .finder-controls {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .finder-page .finder-input {
-    width: 100%;
-    min-width: 0;
-    background: #0a0e1a;
-    border: 1px solid #2b3443;
-    color: #f3f4f6;
-    border-radius: 12px;
-    padding: 14px 16px;
-    font-size: 14px;
-    line-height: 1.4;
-    transition: border-color .2s ease, box-shadow .2s ease;
-  }
-  .finder-page .finder-input::placeholder { color: #6b7280; }
-  .finder-page .finder-input:hover { border-color: #4b5563; }
-  .finder-page .finder-input:focus {
-    border-color: #10b981;
-    box-shadow: 0 0 0 3px rgba(16,185,129,.12);
-    outline: none;
-  }
-  .finder-page .finder-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    border: none;
-    border-radius: 12px;
-    padding: 14px 20px;
-    background: #00845a;
-    color: #fff;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background .2s ease, transform .15s ease;
-  }
-  .finder-page .finder-btn:hover { background: #10b981; }
-  .finder-page .finder-btn:active { transform: translateY(1px); }
-  .finder-page .finder-help {
-    font-size: 12px;
-    color: #6b7280;
-    line-height: 1.6;
-  }
-  .finder-page .finder-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 22px 0 18px;
-    flex-wrap: wrap;
-  }
-  .finder-page .finder-count {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: #9ca3af;
-  }
-  .finder-page .finder-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  .finder-page .finder-card {
-    display: flex;
-    flex-direction: column;
-    background: #0f1422;
-    border: 1px solid #1f2937;
-    border-radius: 16px;
-    overflow: hidden;
-    text-decoration: none;
-    color: inherit;
-    min-width: 0;
-    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
-  }
-  .finder-page .finder-card:hover {
-    transform: translateY(-3px);
-    border-color: rgba(16,185,129,.45);
-    box-shadow: 0 18px 40px rgba(0,0,0,.28);
-  }
-  .finder-page .finder-media {
-    position: relative;
-    aspect-ratio: 4 / 5;
-    background: linear-gradient(180deg, #111827 0%, #0b1020 100%);
-    overflow: hidden;
-  }
-  .finder-page .finder-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    display: block;
-    padding: 10px;
-  }
-  .finder-page .finder-placeholder {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    gap: 10px;
-    color: #6b7280;
-    padding: 24px;
-    text-align: center;
-  }
-  .finder-page .finder-placeholder i { font-size: 28px; color: #4b5563; }
-  .finder-page .finder-placeholder span {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-  }
-  .finder-page .finder-badge {
-    position: absolute;
-    top: 14px;
-    left: 14px;
-    background: rgba(10,14,26,.82);
-    border: 1px solid rgba(255,255,255,.08);
-    color: #d1fae5;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    padding: 7px 10px;
-    border-radius: 999px;
-    backdrop-filter: blur(6px);
-  }
-  .finder-page .finder-body {
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
-  }
-  .finder-page .finder-name {
-    font-size: 16px;
-    font-weight: 700;
-    color: #f3f4f6;
-    line-height: 1.4;
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-  .finder-page .finder-variant {
-    font-size: 13px;
-    color: #9ca3af;
-    line-height: 1.6;
-    margin: 0;
-  }
-  .finder-page .finder-price-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 4px;
-  }
-  .finder-page .finder-price {
-    font-size: 20px;
-    font-weight: 800;
-    color: #10b981;
-    letter-spacing: .01em;
-  }
-  .finder-page .finder-cta {
-    font-size: 11px;
-    font-weight: 700;
-    color: #d1d5db;
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    white-space: nowrap;
-  }
-  .finder-page .finder-empty {
-    grid-column: 1 / -1;
-    background: #0f1422;
-    border: 1px solid #1f2937;
-    border-radius: 18px;
-    padding: 32px 20px;
-    text-align: center;
-  }
-  .finder-page .finder-empty-icon {
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background: rgba(16,185,129,.08);
-    border: 1px solid rgba(16,185,129,.18);
-    color: #10b981;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 16px;
-    font-size: 20px;
-  }
-  .finder-page .finder-empty h2 {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    color: #f3f4f6;
-  }
-  .finder-page .finder-empty p {
-    margin: 10px auto 0;
-    max-width: 560px;
-    color: #9ca3af;
-    font-size: 14px;
-    line-height: 1.75;
-  }
-  .finder-page .finder-empty-link {
-    display: inline-flex;
-    margin-top: 18px;
-    color: #10b981;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    text-decoration: none;
-  }
-  .finder-page .finder-empty-link:hover { color: #34d399; }
-  @media (min-width: 640px) {
-    .finder-page .finder-shell { padding: 36px 24px 64px; }
-    .finder-page .finder-controls { flex-direction: row; align-items: stretch; }
-    .finder-page .finder-btn { min-width: 170px; }
-    .finder-page .finder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (min-width: 1024px) {
-    .finder-page .finder-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-  }
-  @media (min-width: 1280px) {
-    .finder-page .finder-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  }
-</style>
-
 <main class="finder-page">
+  <style>
+    .finder-page {
+      --f-bg: #070b14;
+      --f-surface: rgba(15, 21, 36, 0.88);
+      --f-surface-2: rgba(20, 28, 48, 0.95);
+      --f-border: rgba(255, 255, 255, 0.08);
+      --f-border-hover: rgba(16, 185, 129, 0.45);
+      --f-ink: #f8fafc;
+      --f-ivory: #fffff0;
+      --f-muted: #94a3b8;
+      --f-accent: #10b981;
+      --f-accent-deep: #059669;
+      position: relative;
+      min-height: 75vh;
+      background:
+        radial-gradient(ellipse 80% 45% at 50% -8%, rgba(16, 185, 129, 0.14), transparent 65%),
+        radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.06), transparent 45%),
+        var(--f-bg);
+      overflow-x: clip;
+    }
+
+    .finder-page .finder-shell {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 32px 20px 72px;
+    }
+
+    .finder-page .finder-top {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      margin-bottom: 28px;
+    }
+
+    .finder-page .finder-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--f-muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      text-decoration: none;
+      width: fit-content;
+      padding: 6px 0;
+      transition: color .2s ease, transform .2s ease;
+    }
+    .finder-page .finder-back:hover {
+      color: var(--f-accent);
+      transform: translateX(-2px);
+    }
+    .finder-page .finder-back:focus-visible,
+    .finder-page .finder-input:focus-visible,
+    .finder-page .finder-btn:focus-visible,
+    .finder-page .finder-chip:focus-visible,
+    .finder-page .finder-card:focus-visible,
+    .finder-page .finder-empty-link:focus-visible {
+      outline: 2px solid var(--f-accent);
+      outline-offset: 3px;
+    }
+
+    .finder-page .finder-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.22);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      width: fit-content;
+    }
+
+    .finder-page .finder-heading {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.25rem, 5.2vw, 3.75rem);
+      font-weight: 400;
+      line-height: 1.03;
+      letter-spacing: -0.01em;
+      color: var(--f-ivory);
+      margin: 0;
+    }
+
+    .finder-page .finder-heading em {
+      font-style: italic;
+      color: #6ee7b7;
+    }
+
+    .finder-page .finder-sub {
+      color: var(--f-muted);
+      font-size: 14px;
+      line-height: 1.7;
+      margin: 12px 0 0;
+      max-width: 680px;
+    }
+    .finder-page .finder-sub strong {
+      color: var(--f-ink);
+      font-weight: 600;
+    }
+
+    .finder-page .finder-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: linear-gradient(180deg, rgba(19, 27, 46, 0.92) 0%, rgba(12, 17, 30, 0.96) 100%);
+      border: 1px solid var(--f-border);
+      box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      border-radius: 20px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+    }
+
+    .finder-page .finder-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+    }
+
+    .finder-page .finder-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .finder-page .finder-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .finder-page .finder-input-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      font-size: 14px;
+      pointer-events: none;
+      transition: color .2s ease;
+    }
+
+    .finder-page .finder-input {
+      width: 100%;
+      min-width: 0;
+      background: rgba(7, 11, 20, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--f-ink);
+      border-radius: 14px;
+      padding: 15px 16px 15px 44px;
+      font-size: 14px;
+      line-height: 1.4;
+      transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .finder-page .finder-input::placeholder { color: #64748b; }
+    .finder-page .finder-input:hover { border-color: rgba(148, 163, 184, 0.38); }
+    .finder-page .finder-input:focus {
+      background: rgba(7, 11, 20, 0.98);
+      border-color: var(--f-accent);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.14);
+      outline: none;
+    }
+    .finder-page .finder-input-wrap:focus-within .finder-input-icon {
+      color: var(--f-accent);
+    }
+
+    .finder-page .finder-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 1px solid rgba(110, 231, 183, 0.25);
+      border-radius: 14px;
+      padding: 15px 24px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #04130d;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 10px 25px -8px rgba(16, 185, 129, 0.55);
+      transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
+    }
+    .finder-page .finder-btn:hover {
+      filter: brightness(1.07);
+      box-shadow: 0 14px 30px -8px rgba(16, 185, 129, 0.7);
+    }
+    .finder-page .finder-btn:active { transform: translateY(1px); }
+
+    .finder-page .finder-suggestions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+
+    .finder-page .finder-suggestions-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #64748b;
+      margin-right: 2px;
+    }
+
+    .finder-page .finder-chip {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background .18s ease, border-color .18s ease, color .18s ease, transform .15s ease;
+    }
+    .finder-page .finder-chip:hover {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+      transform: translateY(-1px);
+    }
+
+    .finder-page .finder-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 24px 0 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      flex-wrap: wrap;
+    }
+
+    .finder-page .finder-count {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--f-muted);
+      margin: 0;
+    }
+
+    .finder-page .finder-pill-note {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .finder-page .finder-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+
+    .finder-page .finder-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--f-surface);
+      border: 1px solid var(--f-border);
+      border-radius: 18px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      min-width: 0;
+      box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.7);
+      transition: transform .25s cubic-bezier(.22, 1, .36, 1), border-color .22s ease, box-shadow .25s ease, background .22s ease;
+    }
+    .finder-page .finder-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--f-border-hover);
+      background: var(--f-surface-2);
+      box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(16, 185, 129, 0.14);
+    }
+
+    .finder-page .finder-media {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.05), transparent 65%),
+        linear-gradient(180deg, #131c31 0%, #090e1a 100%);
+      overflow: hidden;
+    }
+
+    .finder-page .finder-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      padding: 14px;
+      transition: transform .35s cubic-bezier(.22, 1, .36, 1);
+    }
+    .finder-page .finder-card:hover .finder-media img {
+      transform: scale(1.04);
+    }
+
+    .finder-page .finder-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      color: #64748b;
+      padding: 24px;
+      text-align: center;
+    }
+    .finder-page .finder-placeholder i { font-size: 28px; color: #475569; }
+    .finder-page .finder-placeholder span {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .finder-page .finder-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(7, 11, 20, 0.78);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #a7f3d0;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+    }
+    .finder-page .finder-badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    .finder-page .finder-body {
+      padding: 18px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .finder-page .finder-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--f-ink);
+      line-height: 1.35;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .finder-page .finder-attrs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .finder-page .finder-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 4px 9px;
+      border-radius: 8px;
+    }
+
+    .finder-page .finder-price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .finder-page .finder-price {
+      font-size: 19px;
+      font-weight: 800;
+      color: #34d399;
+      letter-spacing: .01em;
+      margin: 0;
+    }
+
+    .finder-page .finder-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #e2e8f0;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      white-space: nowrap;
+      transition: color .2s ease, transform .2s ease;
+    }
+    .finder-page .finder-card:hover .finder-cta {
+      color: #34d399;
+      transform: translateX(2px);
+    }
+
+    .finder-page .finder-empty {
+      grid-column: 1 / -1;
+      background: var(--f-surface);
+      border: 1px dashed rgba(148, 163, 184, 0.22);
+      border-radius: 20px;
+      padding: 44px 24px;
+      text-align: center;
+    }
+
+    .finder-page .finder-empty-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: #34d399;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      font-size: 22px;
+    }
+
+    .finder-page .finder-empty h2 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--f-ink);
+    }
+
+    .finder-page .finder-empty p {
+      margin: 10px auto 0;
+      max-width: 540px;
+      color: var(--f-muted);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .finder-page .finder-empty-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #6ee7b7;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: background .2s ease, color .2s ease;
+    }
+    .finder-page .finder-empty-link:hover {
+      background: rgba(16, 185, 129, 0.2);
+      color: #a7f3d0;
+    }
+
+    @keyframes finderSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (min-width: 640px) {
+      .finder-page .finder-shell { padding: 40px 24px 80px; }
+      .finder-page .finder-controls { flex-direction: row; align-items: stretch; }
+      .finder-page .finder-btn { min-width: 185px; }
+      .finder-page .finder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .finder-page .finder-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+    }
+    @media (min-width: 1280px) {
+      .finder-page .finder-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+  </style>
+
   <div class="finder-shell">
     <div class="finder-top">
       <a href="{% url 'user_product_list' %}" class="finder-back">
@@ -322,13 +513,16 @@
       </a>
 
       <div>
-        <p style="font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#10b981;margin:0 0 10px;">AI Product Finder</p>
-        <h1 class="finder-heading">Find your match</h1>
+        <div class="finder-eyebrow">
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+          <span>AI Product Finder</span>
+        </div>
+        <h1 class="finder-heading">Find your <em>exact</em> fit</h1>
         <p class="finder-sub">
           {% if query %}
-            Results for <strong>&ldquo;{{ query }}&rdquo;</strong>. Refine your search by size, colour, product type, or budget.
+            Showing matches for <strong>&ldquo;{{ query }}&rdquo;</strong>. Refine by size, colour, silhouette, or budget.
           {% else %}
-            Describe what you want and we&rsquo;ll look for matching in-stock products.
+            Type a natural style request—like colour, size, category, or price cap—and we&rsquo;ll pull matching in-stock pieces.
           {% endif %}
         </p>
       </div>
@@ -336,29 +530,39 @@
       <form action="{% url 'product_finder' %}" method="get" class="finder-form" role="search" id="finder-form" data-finder-form>
         <label for="finder-query" class="finder-label">Describe what you're looking for</label>
         <div class="finder-controls">
-          <input
-            id="finder-query"
-            name="q"
-            type="search"
-            class="finder-input"
-            value="{{ query }}"
-            placeholder="Black T-shirt size M below ₹1,000"
-            maxlength="200"
-            required
-            autocomplete="off"
-          >
+          <div class="finder-input-wrap">
+            <i class="fa-solid fa-magnifying-glass finder-input-icon" aria-hidden="true"></i>
+            <input
+              id="finder-query"
+              name="q"
+              type="search"
+              class="finder-input"
+              value="{{ query }}"
+              placeholder="Black T-shirt size M below ₹1,000"
+              maxlength="200"
+              required
+              autocomplete="off"
+            >
+          </div>
           <button type="submit" class="finder-btn">
             <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
             <span>Find products</span>
           </button>
         </div>
-        <p class="finder-help">Example: <span style="color:#d1d5db;">Black T-shirt size M below ₹1,000</span></p>
+
+        <div class="finder-suggestions" aria-label="Sample search prompts">
+          <span class="finder-suggestions-label">Try:</span>
+          <button type="button" class="finder-chip" data-sample="Black T-shirt size M below ₹1,000">Black tee · M · &lt; ₹1,000</button>
+          <button type="button" class="finder-chip" data-sample="Relaxed shirt size L under ₹1,500">Shirt · L · &lt; ₹1,500</button>
+          <button type="button" class="finder-chip" data-sample="Dark pants size 32">Dark pants · Size 32</button>
+          <button type="button" class="finder-chip" data-sample="Casual shorts under ₹900">Shorts · &lt; ₹900</button>
+        </div>
       </form>
     </div>
 
     <div id="finder-error-slot">
       {% if finder_error %}
-        <div class="finder-alert" role="alert" aria-live="polite" style="margin:18px 0 0;padding:14px 16px;border-radius:12px;border:1px solid rgba(248,113,113,.35);background:rgba(127,29,29,.2);color:#fecaca;font-size:14px;line-height:1.6;">
+        <div class="finder-alert" role="alert" aria-live="polite" style="margin:18px 0 0;padding:14px 16px;border-radius:14px;border:1px solid rgba(248,113,113,.35);background:rgba(127,29,29,.22);color:#fecaca;font-size:14px;line-height:1.6;">
           <strong style="display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;color:#fca5a5;">Search could not be completed</strong>
           <span id="finder-error-text">{{ finder_error }}</span>
         </div>
@@ -375,6 +579,9 @@
           No results found
         {% endif %}
       </p>
+      {% if query %}
+        <span class="finder-pill-note">Matched from active in-stock variants</span>
+      {% endif %}
     </div>
 
     <div class="finder-grid" aria-label="Product finder results">
@@ -393,15 +600,21 @@
                 <span>No image available</span>
               </div>
             {% endif %}
-            <span class="finder-badge">Matched variant</span>
+            <span class="finder-badge">AI Match</span>
           </div>
 
           <div class="finder-body">
             <h2 class="finder-name">{{ variant.product.name }}</h2>
-            <p class="finder-variant">{{ variant.color|title }} &middot; Size {{ variant.size }}</p>
+            <div class="finder-attrs">
+              <span class="finder-tag">{{ variant.color|title }}</span>
+              <span class="finder-tag">Size {{ variant.size }}</span>
+            </div>
             <div class="finder-price-row">
               <p class="finder-price">₹{{ variant.price|floatformat:"-2" }}</p>
-              <span class="finder-cta">View product <i class="fa-solid fa-arrow-right" aria-hidden="true" style="font-size:10px;margin-left:4px;"></i></span>
+              <span class="finder-cta">
+                <span>View</span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true" style="font-size:10px;"></i>
+              </span>
             </div>
           </div>
         </a>
@@ -411,146 +624,160 @@
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
           </div>
           <h2>No matching products found</h2>
-          <p>Try a different size, colour, or budget. You can also use a simpler phrase like <strong style="color:#e5e7eb;">Black tee size M under ₹1,000</strong>.</p>
-          <a href="{% url 'user_product_list' %}" class="finder-empty-link">Browse all products</a>
+          <p>Try a different size, colour, or budget. You can also use a simpler phrase like <strong style="color:#e2e8f0;">Black tee size M under ₹1,000</strong>.</p>
+          <a href="{% url 'user_product_list' %}" class="finder-empty-link">
+            <span>Browse all products</span>
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </a>
         </div>
       {% endfor %}
     </div>
   </div>
-</main>
-<script>
-(function () {
-  function bindFinderForm() {
-    var form = document.getElementById('finder-form');
-    if (!form || form.dataset.bound === '1') return;
-    form.dataset.bound = '1';
-    var input = document.getElementById('finder-query');
-    var slot = document.getElementById('finder-error-slot');
-    var btn = form.querySelector('button[type="submit"]');
-    var status = document.createElement('div');
-    var pending = false;
-    status.className = 'sr-only';
-    status.setAttribute('aria-live', 'polite');
-    status.style.position = 'absolute';
-    status.style.width = '1px';
-    status.style.height = '1px';
-    status.style.padding = '0';
-    status.style.margin = '-1px';
-    status.style.overflow = 'hidden';
-    status.style.clip = 'rect(0,0,0,0)';
-    status.style.whiteSpace = 'nowrap';
-    status.style.border = '0';
-    form.appendChild(status);
 
-    function showFinderError(message) {
-      if (!slot) return;
-      slot.innerHTML = '';
-      var box = document.createElement('div');
-      box.className = 'finder-alert';
-      box.setAttribute('role', 'alert');
-      box.setAttribute('aria-live', 'polite');
-      box.style.margin = '18px 0 0';
-      box.style.padding = '14px 16px';
-      box.style.borderRadius = '12px';
-      box.style.border = '1px solid rgba(248,113,113,.35)';
-      box.style.background = 'rgba(127,29,29,.2)';
-      box.style.color = '#fecaca';
-      box.style.fontSize = '14px';
-      box.style.lineHeight = '1.6';
-      var title = document.createElement('strong');
-      title.style.display = 'block';
-      title.style.fontSize = '12px';
-      title.style.letterSpacing = '.08em';
-      title.style.textTransform = 'uppercase';
-      title.style.marginBottom = '4px';
-      title.style.color = '#fca5a5';
-      title.textContent = 'Search could not be completed';
-      var text = document.createElement('span');
-      text.textContent = message || 'Please try again.';
-      box.appendChild(title);
-      box.appendChild(text);
-      slot.appendChild(box);
-      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
+  <script>
+    (function () {
+      function bindFinderForm() {
+        var form = document.getElementById('finder-form');
+        if (!form || form.dataset.bound === '1') return;
+        form.dataset.bound = '1';
+        var input = document.getElementById('finder-query');
+        var slot = document.getElementById('finder-error-slot');
+        var btn = form.querySelector('button[type="submit"]');
+        var status = document.createElement('div');
+        var pending = false;
+        status.className = 'sr-only';
+        status.setAttribute('aria-live', 'polite');
+        status.style.position = 'absolute';
+        status.style.width = '1px';
+        status.style.height = '1px';
+        status.style.padding = '0';
+        status.style.margin = '-1px';
+        status.style.overflow = 'hidden';
+        status.style.clip = 'rect(0,0,0,0)';
+        status.style.whiteSpace = 'nowrap';
+        status.style.border = '0';
+        form.appendChild(status);
 
-    function setLoading(isLoading) {
-      pending = isLoading;
-      form.setAttribute('aria-busy', isLoading ? 'true' : 'false');
-      status.textContent = isLoading ? 'Finding products…' : '';
-      if (!btn) return;
-      if (isLoading) {
-        btn.dataset.originalHtml = btn.innerHTML;
-        btn.style.minWidth = btn.offsetWidth + 'px';
-        btn.disabled = true;
-        btn.setAttribute('aria-disabled', 'true');
-        btn.innerHTML = '<span style="display:inline-flex;align-items:center;gap:10px;"><span aria-hidden="true" style="width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:999px;display:inline-block;animation:finderSpin .8s linear infinite;"></span><span>Finding products…</span></span>';
-      } else {
-        btn.disabled = false;
-        btn.removeAttribute('aria-disabled');
-        btn.innerHTML = btn.dataset.originalHtml || btn.innerHTML;
-        btn.style.minWidth = '';
-      }
-    }
-
-    if (!document.getElementById('finder-spin-style')) {
-      var style = document.createElement('style');
-      style.id = 'finder-spin-style';
-      style.textContent = '@keyframes finderSpin{to{transform:rotate(360deg)}}';
-      document.head.appendChild(style);
-    }
-
-    form.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      if (pending) return;
-      var q = input ? input.value.trim() : '';
-      var url = form.action + '?q=' + encodeURIComponent(q);
-      setLoading(true);
-      try {
-        var resp = await fetch(url, {
-          method: 'GET',
-          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        form.querySelectorAll('[data-sample]').forEach(function (chip) {
+          chip.addEventListener('click', function () {
+            if (!input) return;
+            input.value = chip.getAttribute('data-sample') || '';
+            input.focus();
+            if (typeof form.requestSubmit === 'function') {
+              form.requestSubmit();
+            } else {
+              form.dispatchEvent(new Event('submit', { cancelable: true }));
+            }
+          });
         });
-        var contentType = resp.headers.get('content-type') || '';
-        if (resp.ok && contentType.indexOf('text/html') !== -1) {
-          var html = await resp.text();
-          var doc = new DOMParser().parseFromString(html, 'text/html');
-          var newMain = doc.querySelector('main.finder-page');
-          var currentMain = document.querySelector('main.finder-page');
-          if (newMain && currentMain) {
-            currentMain.replaceWith(newMain);
-            document.title = doc.title || document.title;
-            window.history.pushState({ finder: true }, '', url);
-            bindFinderForm();
-            return;
-          }
-          window.location.href = url;
-          return;
-        }
-        if (resp.ok && contentType.indexOf('application/json') !== -1) {
-          window.location.href = url;
-          return;
-        }
-        if (contentType.indexOf('application/json') !== -1) {
-          var data = await resp.json();
-          var msg = data && (data.error || (data.errors && (data.errors.__all__ && data.errors.__all__[0] && data.errors.__all__[0].message) || (data.errors && data.errors.product_type && data.errors.product_type[0] && data.errors.product_type[0].message) || (data.errors && data.errors.size && data.errors.size[0] && data.errors.size[0].message)));
-          showFinderError(msg || 'Please check your search and try again.');
-          return;
-        }
-        showFinderError('AI search is unavailable. Please try again.');
-      } catch (err) {
-        showFinderError('AI search is unavailable. Please check your connection and try again.');
-      } finally {
-        if (pending) setLoading(false);
-      }
-    });
-  }
 
-  bindFinderForm();
-  window.addEventListener('popstate', function () {
-    if (window.location.pathname.indexOf('/products/ai-find') !== -1) {
-      window.location.reload();
-    }
-  });
-})();
-</script>
+        function showFinderError(message) {
+          if (!slot) return;
+          slot.innerHTML = '';
+          var box = document.createElement('div');
+          box.className = 'finder-alert';
+          box.setAttribute('role', 'alert');
+          box.setAttribute('aria-live', 'polite');
+          box.style.margin = '18px 0 0';
+          box.style.padding = '14px 16px';
+          box.style.borderRadius = '14px';
+          box.style.border = '1px solid rgba(248,113,113,.35)';
+          box.style.background = 'rgba(127,29,29,.22)';
+          box.style.color = '#fecaca';
+          box.style.fontSize = '14px';
+          box.style.lineHeight = '1.6';
+          var title = document.createElement('strong');
+          title.style.display = 'block';
+          title.style.fontSize = '12px';
+          title.style.letterSpacing = '.08em';
+          title.style.textTransform = 'uppercase';
+          title.style.marginBottom = '4px';
+          title.style.color = '#fca5a5';
+          title.textContent = 'Search could not be completed';
+          var text = document.createElement('span');
+          text.textContent = message || 'Please try again.';
+          box.appendChild(title);
+          box.appendChild(text);
+          slot.appendChild(box);
+          box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+
+        function setLoading(isLoading) {
+          pending = isLoading;
+          form.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+          status.textContent = isLoading ? 'Finding products…' : '';
+          if (!btn) return;
+          if (isLoading) {
+            btn.dataset.originalHtml = btn.innerHTML;
+            btn.style.minWidth = btn.offsetWidth + 'px';
+            btn.disabled = true;
+            btn.setAttribute('aria-disabled', 'true');
+            btn.innerHTML = '<span style="display:inline-flex;align-items:center;gap:10px;"><span aria-hidden="true" style="width:14px;height:14px;border:2px solid rgba(4,19,13,.35);border-top-color:#04130d;border-radius:999px;display:inline-block;animation:finderSpin .8s linear infinite;"></span><span>Finding products…</span></span>';
+          } else {
+            btn.disabled = false;
+            btn.removeAttribute('aria-disabled');
+            btn.innerHTML = btn.dataset.originalHtml || btn.innerHTML;
+            btn.style.minWidth = '';
+          }
+        }
+
+        if (!form.dataset.popstateBound) {
+          form.dataset.popstateBound = '1';
+          window.addEventListener('popstate', function () {
+            if (window.location.pathname.indexOf('/products/ai-find') !== -1) {
+              window.location.reload();
+            }
+          });
+        }
+
+        form.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          if (pending) return;
+          var q = input ? input.value.trim() : '';
+          var url = form.action + '?q=' + encodeURIComponent(q);
+          setLoading(true);
+          try {
+            var resp = await fetch(url, {
+              method: 'GET',
+              headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            var contentType = resp.headers.get('content-type') || '';
+            if (resp.ok && contentType.indexOf('text/html') !== -1) {
+              var html = await resp.text();
+              var doc = new DOMParser().parseFromString(html, 'text/html');
+              var newMain = doc.querySelector('main.finder-page');
+              var currentMain = document.querySelector('main.finder-page');
+              if (newMain && currentMain) {
+                currentMain.replaceWith(newMain);
+                document.title = doc.title || document.title;
+                window.history.pushState({ finder: true }, '', url);
+                bindFinderForm();
+                return;
+              }
+              window.location.href = url;
+              return;
+            }
+            if (resp.ok && contentType.indexOf('application/json') !== -1) {
+              window.location.href = url;
+              return;
+            }
+            if (contentType.indexOf('application/json') !== -1) {
+              var data = await resp.json();
+              var msg = data && (data.error || (data.errors && (data.errors.__all__ && data.errors.__all__[0] && data.errors.__all__[0].message) || (data.errors && data.errors.product_type && data.errors.product_type[0] && data.errors.product_type[0].message) || (data.errors && data.errors.size && data.errors.size[0] && data.errors.size[0].message)));
+              showFinderError(msg || 'Please check your search and try again.');
+              return;
+            }
+            showFinderError('AI search is unavailable. Please try again.');
+          } catch (err) {
+            showFinderError('AI search is unavailable. Please check your connection and try again.');
+          } finally {
+            if (pending) setLoading(false);
+          }
+        });
+      }
+
+      bindFinderForm();
+    })();
+  </script>
+</main>
 {% endblock %}
