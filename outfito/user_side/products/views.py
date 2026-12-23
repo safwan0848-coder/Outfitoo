@@ -14,6 +14,18 @@ from .models import ProductReview
 from user_side.orders.models import Order, OrderItem
 from user_side.wishlist.models import Wishlist, WishlistItem
 from user_side.cart.models import Cart
+import logging
+
+logger = logging.getLogger(__name__)
+
+from django import forms
+from django.views.decorators.http import require_GET
+from .finder import find_variants
+from requests import RequestException
+
+from .ai_parser import parse_product_query
+
+
 
 sizes = ["XS", "S", "M", "L", "XL", "XXL"]
 types = ["shirt", "pant", "tees", "shorts", "coat"]
@@ -491,3 +503,229 @@ def submit_review(request, pk):
         messages.success(request, "Thank you! Your review has been submitted.")
         
     return redirect('product_detail', pk=pk)
+
+
+class ProductFinderFilters(forms.Form):
+    PRODUCT_TYPE_CHOICES = [
+        ("shirt", "Shirt"),
+        ("pant", "Pant"),
+        ("tees", "Tees"),
+        ("shorts", "Shorts"),
+        ("coat", "Coat"),
+    ]
+    PRODUCT_TYPE_ALIASES = {
+        "t-shirt": "tees",
+        "tshirt": "tees",
+        "tee": "tees",
+        "tees": "tees",
+        "shirt": "shirt",
+        "shirts": "shirt",
+        "pant": "pant",
+        "pants": "pant",
+        "trouser": "pant",
+        "trousers": "pant",
+        "short": "shorts",
+        "shorts": "shorts",
+        "coat": "coat",
+        "coats": "coat",
+        "jacket": "coat",
+    }
+    SIZE_ALIASES = {
+        "xs": "XS",
+        "extra small": "XS",
+        "xsmall": "XS",
+        "s": "S",
+        "small": "S",
+        "m": "M",
+        "medium": "M",
+        "l": "L",
+        "large": "L",
+        "xl": "XL",
+        "extra large": "XL",
+        "xlarge": "XL",
+        "xxl": "XXL",
+        "2xl": "XXL",
+        "xxxl": "XXL",
+        "3xl": "XXXL",
+    }
+
+    product_type = forms.CharField(max_length=20, required=False)
+    color = forms.CharField(max_length=50, required=False)
+    size = forms.CharField(max_length=20, required=False)
+    product_keyword = forms.CharField(max_length=50, required=False)
+    price_above = forms.DecimalField(
+        min_value=0, max_digits=10, decimal_places=2, required=False
+    )
+    price_under = forms.DecimalField(
+        min_value=0, max_digits=10, decimal_places=2, required=False
+    )
+
+    def clean_product_type(self):
+        value = (self.cleaned_data.get("product_type") or "").strip().lower()
+        if not value:
+            return ""
+        canonical = self.PRODUCT_TYPE_ALIASES.get(value, value)
+        allowed = {choice[0] for choice in self.PRODUCT_TYPE_CHOICES}
+        if canonical not in allowed:
+            raise forms.ValidationError(
+                "This product type is not supported. Try shirt, pant, tees, shorts, or coat."
+            )
+        return canonical
+
+    def clean_size(self):
+        value = (self.cleaned_data.get("size") or "").strip()
+        if not value:
+            return ""
+        normalized = " ".join(value.split()).lower()
+        canonical = self.SIZE_ALIASES.get(normalized, value.strip().upper())
+        allowed_sizes = {s.upper() for s in sizes}
+        if canonical.upper() not in allowed_sizes:
+            raise forms.ValidationError("Enter a valid size (for example: XS, S, M, L, XL, or XXL).")
+        return canonical.upper()
+
+    def clean_product_keyword(self):
+        value = (self.cleaned_data.get("product_keyword") or "").strip().lower()
+        if not value:
+            return ""
+        allowed_keywords = {"jersey"}
+        if value not in allowed_keywords:
+            raise forms.ValidationError("This product keyword is not supported.")
+        return value
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        product_type = cleaned_data.get("product_type")
+        color = (cleaned_data.get("color") or "").strip()
+        size = (cleaned_data.get("size") or "").strip()
+        product_keyword = (cleaned_data.get("product_keyword") or "").strip().lower()
+        price_above = cleaned_data.get("price_above")
+        price_under = cleaned_data.get("price_under")
+
+        cleaned_data["color"] = " ".join(color.split())
+        cleaned_data["size"] = size
+        cleaned_data["product_keyword"] = product_keyword
+
+        has_meaningful_filter = any(
+            [
+                bool(product_type),
+                bool(color),
+                bool(size),
+                bool(product_keyword),
+                price_above is not None,
+                price_under is not None,
+            ]
+        )
+        if not has_meaningful_filter:
+            raise forms.ValidationError(
+                "Enter at least one product filter: product type, colour, size, or a price range."
+            )
+
+        if price_above is not None and price_under is not None and price_above >= price_under:
+            self.add_error(
+                "price_above",
+                "The lower price must be less than the upper price.",
+            )
+
+        return cleaned_data
+
+
+def _finder_error_message(filters_or_message):
+    if isinstance(filters_or_message, str):
+        return filters_or_message
+    errors = filters_or_message.errors.get_json_data()
+    for field in ("product_type", "size", "color", "price_above", "price_under", "__all__"):
+        field_errors = errors.get(field) or []
+        if field_errors:
+            return field_errors[0].get("message") or "Please check your search and try again."
+    return "Please check your search and try again."
+
+
+def _finder_wants_json(request, is_natural_language):
+    if not is_natural_language:
+        return True
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return True
+    accept = request.headers.get("Accept", "")
+    return "application/json" in accept and "text/html" not in accept
+
+
+def _finder_error_response(request, *, is_natural_language, query, message, status, errors=None):
+    if _finder_wants_json(request, is_natural_language):
+        payload = {"error": message}
+        if errors is not None:
+            payload["errors"] = errors
+        return JsonResponse(payload, status=status)
+    return render(
+        request,
+        "user/product_finder_results.html",
+        {"query": query, "matches": [], "finder_error": message},
+        status=status,
+    )
+
+
+@require_GET
+def product_finder(request):
+    filter_data = request.GET
+    is_natural_language = "q" in request.GET
+    query = ""
+
+    if is_natural_language:
+        query = request.GET.get("q", "").strip()
+        if not query or len(query) > 200:
+            return _finder_error_response(
+                request,
+                is_natural_language=True,
+                query=query,
+                message="Enter a search between 1 and 200 characters.",
+                status=400,
+            )
+
+        try:
+            filter_data = parse_product_query(query)
+        except (RequestException, RuntimeError, ValueError, KeyError, IndexError, TypeError) as exc:
+            status_code = getattr(getattr(exc, "response", None), "status_code", None)
+            logger.warning(
+                "AI product finder failed: exception=%s upstream_status=%s",
+                exc.__class__.__name__,
+                status_code,
+            )
+            return _finder_error_response(
+                request,
+                is_natural_language=True,
+                query=query,
+                message="AI search is unavailable. Please try again.",
+                status=503,
+            )
+
+        if not filter_data:
+            return _finder_error_response(
+                request,
+                is_natural_language=True,
+                query=query,
+                message="Try a product search with a type, colour, size, or budget.",
+                status=400,
+            )
+
+    filters = ProductFinderFilters(filter_data)
+    if not filters.is_valid():
+        return _finder_error_response(
+            request,
+            is_natural_language=is_natural_language,
+            query=query,
+            message=_finder_error_message(filters),
+            status=400,
+            errors=filters.errors.get_json_data(),
+        )
+
+    matches = find_variants(**filters.cleaned_data)
+    if is_natural_language:
+        return render(
+            request,
+            "user/product_finder_results.html",
+            {"query": query, "matches": matches[:10]},
+        )
+    products = list(
+        matches.values("product__name", "color", "size", "price", "stock")[:10]
+    )
+    return JsonResponse({"results": products})

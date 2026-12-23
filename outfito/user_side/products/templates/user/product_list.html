@@ -928,6 +928,121 @@
 
 <!-- ══ PRODUCTS ══ -->
 <div class="page-wrapper">
+    <style>
+        .ai-finder-bar {
+            margin-bottom: 24px;
+            padding: 18px;
+            background: #0f1422;
+            border: 1px solid #1f2937;
+            border-radius: 16px;
+        }
+        .ai-finder-bar__eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: #10b981;
+            margin-bottom: 10px;
+        }
+        .ai-finder-bar__label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #e5e7eb;
+            margin-bottom: 10px;
+        }
+        .ai-finder-bar__row {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .ai-finder-bar__input {
+            width: 100%;
+            min-width: 0;
+            background: #0a0e1a;
+            border: 1px solid #2b3443;
+            color: #f3f4f6;
+            border-radius: 12px;
+            padding: 13px 15px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+        .ai-finder-bar__input::placeholder { color: #6b7280; }
+        .ai-finder-bar__input:hover { border-color: #4b5563; }
+        .ai-finder-bar__input:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16,185,129,.12);
+        }
+        .ai-finder-bar__btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            border: none;
+            border-radius: 12px;
+            padding: 13px 18px;
+            background: #00845a;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background .2s ease, transform .15s ease;
+            font-family: inherit;
+        }
+        .ai-finder-bar__btn:hover { background: #10b981; }
+        .ai-finder-bar__btn:active { transform: translateY(1px); }
+        .ai-finder-bar__btn:focus-visible,
+        .ai-finder-bar__input:focus-visible {
+            outline: 2px solid #10b981;
+            outline-offset: 3px;
+        }
+        .ai-finder-bar__hint {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #6b7280;
+            line-height: 1.6;
+        }
+        .ai-finder-bar__hint span { color: #cbd5e1; }
+        @media (min-width: 768px) {
+            .ai-finder-bar__row {
+                flex-direction: row;
+                align-items: stretch;
+            }
+            .ai-finder-bar__btn { min-width: 170px; flex-shrink: 0; }
+        }
+    </style>
+
+    <form action="{% url 'product_finder' %}" method="get" class="ai-finder-bar" role="search" id="shop-finder-form" data-finder-form>
+        <p class="ai-finder-bar__eyebrow"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>AI Product Finder</p>
+        <label for="finder-query" class="ai-finder-bar__label">Describe the product you want</label>
+        <div class="ai-finder-bar__row">
+            <input
+                id="finder-query"
+                name="q"
+                type="search"
+                class="ai-finder-bar__input"
+                placeholder="Black T-shirt size M below ₹1,000"
+                maxlength="200"
+                required
+                autocomplete="off"
+            >
+            <button type="submit" class="ai-finder-bar__btn">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <span>Find products</span>
+            </button>
+        </div>
+        <p class="ai-finder-bar__hint">Try: <span>Black T-shirt size M below ₹1,000</span></p>
+        <div id="shop-finder-error" aria-live="polite"></div>
+    </form>
+
     <div class="products-grid" id="productsGrid">
         {% for item in product_data %}
 <div class="product-card {% if not item.variant %}sold-out{% endif %}"
@@ -1400,6 +1515,155 @@ document.addEventListener("DOMContentLoaded", function () {
     };
 
 });
+</script>
+
+<script>
+(function () {
+  function ensureSpinStyle() {
+    if (document.getElementById('finder-spin-style')) return;
+    var style = document.createElement('style');
+    style.id = 'finder-spin-style';
+    style.textContent = '@keyframes finderSpin{to{transform:rotate(360deg)}}';
+    document.head.appendChild(style);
+  }
+
+  function extractMessage(data) {
+    if (!data) return '';
+    if (data.error) return data.error;
+    var errors = data.errors || {};
+    var order = ['__all__', 'q', 'product_type', 'color', 'size', 'product_keyword', 'price_above', 'price_under'];
+    for (var i = 0; i < order.length; i++) {
+      var entry = errors[order[i]];
+      if (entry && entry[0] && entry[0].message) return entry[0].message;
+      if (typeof entry === 'string') return entry;
+    }
+    return '';
+  }
+
+  function showError(slot, message) {
+    if (!slot) return;
+    slot.innerHTML = '';
+    var box = document.createElement('div');
+    box.setAttribute('role', 'alert');
+    box.style.marginTop = '12px';
+    box.style.padding = '12px 14px';
+    box.style.borderRadius = '12px';
+    box.style.border = '1px solid rgba(248,113,113,.35)';
+    box.style.background = 'rgba(127,29,29,.2)';
+    box.style.color = '#fecaca';
+    box.style.fontSize = '13px';
+    box.style.lineHeight = '1.6';
+    box.textContent = message || 'Please try again.';
+    slot.appendChild(box);
+  }
+
+  function bindFinderForm(formId, inputId, slotId, errorMode) {
+    var form = document.getElementById(formId);
+    if (!form || form.dataset.bound === '1') return;
+    form.dataset.bound = '1';
+    var input = document.getElementById(inputId);
+    var slot = document.getElementById(slotId);
+    var btn = form.querySelector('button[type="submit"]');
+    var status = document.createElement('div');
+    var pending = false;
+    status.className = 'sr-only';
+    status.setAttribute('aria-live', 'polite');
+    status.style.position = 'absolute';
+    status.style.width = '1px';
+    status.style.height = '1px';
+    status.style.padding = '0';
+    status.style.margin = '-1px';
+    status.style.overflow = 'hidden';
+    status.style.clip = 'rect(0,0,0,0)';
+    status.style.whiteSpace = 'nowrap';
+    status.style.border = '0';
+    form.appendChild(status);
+    ensureSpinStyle();
+
+    function setLoading(isLoading) {
+      pending = isLoading;
+      form.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+      status.textContent = isLoading ? 'Finding products…' : '';
+      if (!btn) return;
+      if (isLoading) {
+        btn.dataset.originalHtml = btn.innerHTML;
+        btn.style.minWidth = btn.offsetWidth + 'px';
+        btn.disabled = true;
+        btn.setAttribute('aria-disabled', 'true');
+        btn.innerHTML = '<span style="display:inline-flex;align-items:center;gap:10px;"><span aria-hidden="true" style="width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:999px;display:inline-block;animation:finderSpin .8s linear infinite;"></span><span>Finding products…</span></span>';
+      } else {
+        btn.disabled = false;
+        btn.removeAttribute('aria-disabled');
+        btn.innerHTML = btn.dataset.originalHtml || btn.innerHTML;
+        btn.style.minWidth = '';
+      }
+    }
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (pending) return;
+      var q = input ? input.value.trim() : '';
+      var url = form.action + '?q=' + encodeURIComponent(q);
+      setLoading(true);
+      try {
+        var resp = await fetch(url, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        var contentType = resp.headers.get('content-type') || '';
+        if (resp.ok && contentType.indexOf('text/html') !== -1) {
+          var html = await resp.text();
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var newMain = doc.querySelector('main.finder-page');
+          var currentMain = document.querySelector('main.finder-page');
+          var pageContent = document.getElementById('page-content');
+          if (newMain && currentMain) {
+            currentMain.replaceWith(newMain);
+          } else if (newMain && pageContent) {
+            pageContent.replaceChildren(newMain);
+          } else {
+            window.location.href = url;
+            return;
+          }
+          document.title = doc.title || document.title;
+          window.history.pushState({ finderSwap: true }, '', url);
+          bindAllFinderForms();
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          return;
+        }
+        if (resp.ok) {
+          window.location.href = url;
+          return;
+        }
+        if (contentType.indexOf('application/json') !== -1) {
+          var data = await resp.json();
+          showError(slot, extractMessage(data) || 'Please check your search and try again.');
+          return;
+        }
+        showError(slot, 'AI search is unavailable. Please try again.');
+      } catch (err) {
+        showError(slot, 'AI search is unavailable. Please check your connection and try again.');
+      } finally {
+        if (pending) setLoading(false);
+      }
+    });
+  }
+
+  function bindAllFinderForms() {
+    bindFinderForm('shop-finder-form', 'finder-query', 'shop-finder-error', 'shop');
+    bindFinderForm('finder-form', 'finder-query', 'finder-error-slot', 'results');
+  }
+
+  bindAllFinderForms();
+
+  if (!window.__finderPopstateBound) {
+    window.__finderPopstateBound = true;
+    window.addEventListener('popstate', function () {
+      // Reload to restore the correct server-rendered page (shop or finder) without full-doc swap glitches.
+      window.location.reload();
+    });
+  }
+})();
 </script>
 
 {% endblock %}
